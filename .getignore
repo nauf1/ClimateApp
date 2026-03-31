@@ -1,0 +1,68 @@
+# ---- data folders ----
+archive/
+data/
+data_processed/
+
+# parquet files anywhere
+*.parquet
+
+# python / venv
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Data / generated files
+*.log
+*.tmp
+*.bak
+
+# Large local folders you may not want to push
+archive/
+data/
+
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Large data files
+data_processed/*.parquet
+archive/*.parquet
+*.parquet
+
+
+*.parquet
+data_processed/
+archive/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.vscode/
