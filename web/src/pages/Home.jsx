@@ -11,6 +11,9 @@ import {
   getTempSymbol,
 } from "../services/appState";
 
+// Cache for queries
+const queryCache = new Map();
+
 function Home() {
   const initialFilters = getAppFilters();
   const initialSettings = getAppSettings();
@@ -38,7 +41,42 @@ function Home() {
   const requestIdRef = useRef(0);
   const alertedKeyRef = useRef("");
   const userInteractedRef = useRef(false);
+  const debounceTimerRef = useRef(null);
 
+  // Load cities on mount (cached) - FASTER
+  useEffect(() => {
+    async function fetchCities() {
+      try {
+        // INSTANT: Check cache first
+        if (queryCache.has("cities")) {
+          setCities(queryCache.get("cities"));
+          setCitiesLoading(false);
+          return;
+        }
+
+        setCitiesLoading(true);
+        setError("");
+
+        const cityData = await getCities();
+        if (cityData && cityData.length > 0) {
+          setCities(cityData);
+          queryCache.set("cities", cityData);
+        } else {
+          setCities([]);
+          queryCache.set("cities", []);
+        }
+      } catch (err) {
+        console.error("Failed to load cities:", err);
+        setError("Failed to load cities");
+      } finally {
+        setCitiesLoading(false);
+      }
+    }
+
+    fetchCities();
+  }, []);
+
+  // Enable audio on user interaction
   useEffect(() => {
     const enableAudio = () => {
       userInteractedRef.current = true;
@@ -60,27 +98,12 @@ function Home() {
     };
   }, []);
 
-  useEffect(() => {
-    async function fetchCities() {
-      try {
-        setCitiesLoading(true);
-        setError("");
-        const cityData = await getCities();
-        setCities(cityData || []);
-      } catch (err) {
-        setError("Failed to load cities");
-      } finally {
-        setCitiesLoading(false);
-      }
-    }
-
-    fetchCities();
-  }, []);
-
+  // Save filters to app state
   useEffect(() => {
     setAppFilters({ selectedCity, startDate, endDate });
   }, [selectedCity, startDate, endDate]);
 
+  // Sync settings changes
   useEffect(() => {
     const syncSettings = () => {
       const settings = getAppSettings();
@@ -99,6 +122,7 @@ function Home() {
     };
   }, []);
 
+  // Fetch weather with debounce & caching - SUPER FAST (shows cache instantly)
   useEffect(() => {
     if (!selectedCity) {
       setWeatherData([]);
@@ -107,41 +131,63 @@ function Home() {
       return;
     }
 
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
     const currentRequestId = ++requestIdRef.current;
+    const cacheKey = `weather-${selectedCity}-${startDate}-${endDate}`;
 
-    async function fetchWeather() {
+    // INSTANT: Show cached data immediately (NO loading spinner if cached)
+    if (queryCache.has(cacheKey)) {
+      const cachedData = queryCache.get(cacheKey);
+      setWeatherData(cachedData);
+      setWeatherLoading(false);
+      setError("");
+      return;
+    }
+
+    // Only show loading if NO cache exists
+    setWeatherLoading(true);
+    setError("");
+
+    // Debounce: wait 100ms before fetching (reduced from 300ms)
+    debounceTimerRef.current = setTimeout(async () => {
       try {
-        setWeatherLoading(true);
-        setError("");
-        setWeatherData([]);
-
         const data = await getWeather(selectedCity, startDate, endDate);
 
+        // Ignore if user changed filters during fetch
         if (currentRequestId !== requestIdRef.current) return;
 
         if (!Array.isArray(data) || data.length === 0) {
           setError("No weather data found");
           setWeatherData([]);
+          setWeatherLoading(false);
           return;
         }
 
         setWeatherData(data);
+        queryCache.set(cacheKey, data); // Cache for next time
+        setWeatherLoading(false);
+        setError("");
       } catch (err) {
         if (currentRequestId !== requestIdRef.current) return;
         setWeatherData([]);
         setError(err.message || "Failed to load weather");
-      } finally {
-        if (currentRequestId === requestIdRef.current) {
-          setWeatherLoading(false);
-        }
+        setWeatherLoading(false);
       }
-    }
+    }, 100); // 100ms debounce for very fast response
 
-    fetchWeather();
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
   }, [selectedCity, startDate, endDate]);
 
   const latest = weatherData.length > 0 ? weatherData[0] : null;
 
+  // Play alert sound
   function playAlertSound() {
     if (!soundEnabled) return;
 
@@ -182,6 +228,7 @@ function Home() {
     oscillator2.stop(now + 1.2);
   }
 
+  // Trigger notifications and sound alerts
   useEffect(() => {
     if (!latest) return;
 
@@ -190,6 +237,7 @@ function Home() {
 
     const alertKey = `${latest.city_name}-${latest.date}-${latest.prcp}`;
     if (alertedKeyRef.current === alertKey) return;
+
     alertedKeyRef.current = alertKey;
 
     if (notificationsEnabled) {
@@ -210,6 +258,7 @@ function Home() {
     <>
       <Header title="Climate App" />
 
+      {/* Notification Popup */}
       {showPopup && notificationsEnabled && (
         <div
           style={{
@@ -251,6 +300,7 @@ function Home() {
       )}
 
       <main className="page-content">
+        {/* Search & Filters */}
         <section className="card">
           <h3 className="section-title">Search & Filters</h3>
 
@@ -309,25 +359,33 @@ function Home() {
           )}
         </section>
 
+        {/* Select City Message */}
         {!selectedCity && !citiesLoading && (
           <section className="card">
-            <p className="sub-text">Please choose a city to view weather data.</p>
+            <p className="sub-text">
+              Please choose a city to view weather data.
+            </p>
           </section>
         )}
 
-        {weatherLoading && selectedCity && (
+        {/* Loading State - ONLY shows if NO cached data */}
+        {weatherLoading && selectedCity && !weatherData.length && (
           <section className="card">
-            <p style={{ textAlign: "center" }}>Loading weather...</p>
+            <p style={{ textAlign: "center", color: "#667085" }}>
+              Loading weather...
+            </p>
           </section>
         )}
 
-        {error && !weatherLoading && (
+        {/* Error State */}
+        {error && !weatherLoading && !weatherData.length && (
           <section className="card">
-            <p>{error}</p>
+            <p style={{ color: "#dc2626" }}>{error}</p>
           </section>
         )}
 
-        {!weatherLoading && !error && latest && selectedCity && (
+        {/* Weather Display - Shows instantly from cache */}
+        {latest && selectedCity && (
           <>
             <section className="weather-main-card">
               <h2 className="weather-city">{latest.city_name}</h2>
