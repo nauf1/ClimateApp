@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 import Forecast from "./pages/Forecast";
 import Alerts from "./pages/Alerts";
 import Settings from "./pages/Settings";
+import Map from "./pages/Map";
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         <Route path="/forecast" element={<Forecast />} />
         <Route path="/alerts" element={<Alerts />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/map" element={<Map />} />
       </Routes>
     </BrowserRouter>
   );

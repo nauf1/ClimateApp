@@ -171,3 +171,86 @@ input[type="date"] {
 .switch input:checked + .slider:before {
   transform: translateX(22px);
 }
+
+.map-weather-hero {
+  margin: 0 0 16px;
+  padding: 20px 0 10px;
+  position: relative;
+  background: linear-gradient(to bottom, #dbeafe, #f9fafb);
+  overflow: hidden;
+  border-radius: 28px;
+}
+
+.map-weather-hero::before,
+.map-weather-hero::after {
+  content: "☁️";
+  position: absolute;
+  font-size: 70px;
+  opacity: 0.25;
+}
+
+.map-weather-hero::before {
+  top: 10px;
+  left: 10px;
+}
+
+.map-weather-hero::after {
+  top: 30px;
+  right: 20px;
+}
+
+.map-hero-city {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: #111;
+  position: relative;
+  z-index: 2;
+}
+
+.map-weather-circle {
+  width: 260px;
+  height: 260px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #2b8ed8, #52b7e8);
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  position: relative;
+  z-index: 2;
+}
+
+.map-circle-temp {
+  font-size: 52px;
+  font-weight: 300;
+  color: white;
+}
+
+.map-circle-weather {
+  font-size: 42px;
+  margin: 8px 0;
+}
+
+.map-circle-text {
+  font-size: 13px;
+  color: white;
+}
+
+.map-detail-pill {
+  margin-top: 14px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 999px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+  font-size: 13px;
+  width: 250px;
+  color: white;
+  backdrop-filter: blur(6px);
+}

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { House, CloudSun, Bell, Settings } from "lucide-react";
+import { House, CloudSun, Bell, Settings, MapPinned } from "lucide-react";
 import "../styles/BottomNav.css";
 
 function BottomNav() {
@@ -9,6 +9,7 @@ function BottomNav() {
     { path: "/", label: "Home", icon: House },
     { path: "/forecast", label: "Forecast", icon: CloudSun },
     { path: "/alerts", label: "Alerts", icon: Bell },
+    { path: "/map", label: "Map", icon: MapPinned },
     { path: "/settings", label: "Settings", icon: Settings },
   ];
 
